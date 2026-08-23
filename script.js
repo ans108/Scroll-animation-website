@@ -1,0 +1,136 @@
+(() => {
+  "use strict";
+
+  /* ─── Config ──────────────────────────────── */
+  const FRAME_COUNT  = 240;
+  const FRAME_DIR    = "frames/Man_turning_head_slowly_1080p_202608202344_frames";
+  const FRAME_PREFIX = "frame_";
+  const FRAME_EXT    = ".jpg";
+  const PAD_LENGTH   = 6;           // frame_000001 → 6 digits
+
+  /* ─── DOM refs ────────────────────────────── */
+  const canvas = document.getElementById("frame-canvas");
+  const ctx    = canvas.getContext("2d");
+
+  /* ─── State ───────────────────────────────── */
+  const images       = new Array(FRAME_COUNT);
+  let   loadedCount  = 0;
+  let   lastDrawn    = -1;          // last rendered frame index
+  let   ticking      = false;       // rAF de-dup guard
+
+  /* ─── Helpers ─────────────────────────────── */
+
+  /** Build path like "frames/.../frame_000007.jpg" */
+  function framePath(index) {
+    const num = String(index + 1).padStart(PAD_LENGTH, "0");
+    return `${FRAME_DIR}/${FRAME_PREFIX}${num}${FRAME_EXT}`;
+  }
+
+  /** Resize canvas backing store to match CSS size (retina-safe). */
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const w   = window.innerWidth;
+    const h   = window.innerHeight;
+
+    canvas.width  = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Force re-render at current position
+    lastDrawn = -1;
+    updateFrame();
+  }
+
+  /**
+   * Draw a single frame on the canvas using "cover" fit
+   * (fills viewport without distortion, crops overflow).
+   */
+  function drawFrame(index) {
+    const img = images[index];
+    if (!img || !img.complete || img.naturalWidth === 0) return;
+
+    const cw = window.innerWidth;
+    const ch = window.innerHeight;
+
+    const imgRatio    = img.naturalWidth / img.naturalHeight;
+    const canvasRatio = cw / ch;
+
+    let drawW, drawH, offsetX, offsetY;
+
+    if (canvasRatio > imgRatio) {
+      // Viewport wider than image → match width
+      drawW   = cw;
+      drawH   = cw / imgRatio;
+      offsetX = 0;
+      offsetY = (ch - drawH) / 2;
+    } else {
+      // Viewport taller than image → match height
+      drawH   = ch;
+      drawW   = ch * imgRatio;
+      offsetX = (cw - drawW) / 2;
+      offsetY = 0;
+    }
+
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+  }
+
+  /* ─── Scroll → Frame mapping ──────────────── */
+
+  function updateFrame() {
+    ticking = false;
+
+    const scrollTop    = window.scrollY || window.pageYOffset;
+    const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+
+    if (scrollHeight <= 0) {
+      if (lastDrawn !== 0) { lastDrawn = 0; drawFrame(0); }
+      return;
+    }
+
+    const progress   = Math.min(Math.max(scrollTop / scrollHeight, 0), 1);
+    const frameIndex = Math.min(
+      Math.floor(progress * FRAME_COUNT),
+      FRAME_COUNT - 1
+    );
+
+    if (frameIndex !== lastDrawn) {
+      lastDrawn = frameIndex;
+      drawFrame(frameIndex);
+    }
+  }
+
+  function onScroll() {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(updateFrame);
+    }
+  }
+
+  /* ─── Preload all frames ──────────────────── */
+
+  function preloadFrames() {
+    for (let i = 0; i < FRAME_COUNT; i++) {
+      const img  = new Image();
+      img.src    = framePath(i);
+      images[i]  = img;
+
+      img.addEventListener("load", () => {
+        loadedCount++;
+        // Draw the very first frame as soon as it's ready
+        if (i === 0 && lastDrawn < 0) {
+          lastDrawn = 0;
+          drawFrame(0);
+        }
+      });
+    }
+  }
+
+  /* ─── Bootstrap ───────────────────────────── */
+
+  resizeCanvas();
+  preloadFrames();
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", resizeCanvas);
+})();
