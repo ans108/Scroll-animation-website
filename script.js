@@ -11,6 +11,9 @@
   /* ─── DOM refs ────────────────────────────── */
   const canvas = document.getElementById("frame-canvas");
   const ctx    = canvas.getContext("2d");
+  const progressBar = document.getElementById("progress-bar");
+  const progressText = document.getElementById("progress-text");
+  const loadingScreen = document.getElementById("loading-screen");
 
   /* ─── State ───────────────────────────────── */
   const images       = new Array(FRAME_COUNT);
@@ -110,19 +113,45 @@
   /* ─── Preload all frames ──────────────────── */
 
   function preloadFrames() {
+    function handleLoad() {
+      loadedCount++;
+      
+      const percent = Math.floor((loadedCount / FRAME_COUNT) * 100);
+      if (progressBar) progressBar.style.width = percent + "%";
+      if (progressText) progressText.textContent = percent + "%";
+
+      if (loadedCount === FRAME_COUNT) {
+        setTimeout(() => {
+          document.body.classList.remove("is-loading");
+          if (loadingScreen) {
+            loadingScreen.classList.add("hidden");
+          }
+          
+          // Forcefully re-evaluate the frame to fix black screen on reload
+          setTimeout(() => {
+            lastDrawn = -1;
+            updateFrame();
+          }, 50);
+        }, 500);
+      }
+    }
+
     for (let i = 0; i < FRAME_COUNT; i++) {
       const img  = new Image();
-      img.src    = framePath(i);
       images[i]  = img;
 
       img.addEventListener("load", () => {
-        loadedCount++;
-        // Draw the very first frame as soon as it's ready
-        if (i === 0 && lastDrawn < 0) {
-          lastDrawn = 0;
+        handleLoad();
+        // Force draw the very first frame once it's loaded to ensure the canvas isn't blank
+        if (i === 0) {
           drawFrame(0);
+          lastDrawn = 0;
         }
       });
+      
+      img.addEventListener("error", handleLoad);
+
+      img.src = framePath(i);
     }
   }
 

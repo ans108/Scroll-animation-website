@@ -6,11 +6,24 @@
   <title>Scroll Animation</title>
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body class="is-loading">
 
-  <!-- Tall scroll container — maps scroll distance to frame sequence -->
-  <div class="scroll-container">
-    <canvas id="frame-canvas"></canvas>
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loading-content">
+      <h2 class="loading-text">Preparing your experience...</h2>
+      <div class="progress-container">
+        <div id="progress-bar"></div>
+      </div>
+      <div id="progress-text">0%</div>
+    </div>
+  </div>
+
+  <div id="main-content">
+    <!-- Tall scroll container — maps scroll distance to frame sequence -->
+    <div class="scroll-container">
+      <canvas id="frame-canvas"></canvas>
+    </div>
   </div>
 
   <script src="script.js"></script>
