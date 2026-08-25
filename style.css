@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 /* ──────────────────────────────────────────────
    Reset & Base
@@ -17,59 +17,107 @@ html {
 body {
   overflow-x: hidden;
   background: #000;
-  font-family: 'Inter', sans-serif;
+  color: #fff;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
+/* Prevent scrolling & interaction while loading */
 body.is-loading {
-  overflow: hidden;
+  overflow: hidden !important;
+  height: 100vh !important;
+  touch-action: none !important;
+  user-select: none !important;
 }
 
 /* ──────────────────────────────────────────────
-   Loading Screen
+   Full-Page Loading Screen
    ────────────────────────────────────────────── */
 #loading-screen {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100vw;
-  height: 100vh; /* Fallback */
+  height: 100vh;
   height: 100dvh;
-  background: #050505;
-  z-index: 9999;
+  background: radial-gradient(circle at 50% 50%, #150808 0%, #050505 100%);
+  z-index: 99999;
   display: flex;
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  transition: opacity 0.8s ease, visibility 0.8s ease;
+  transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+              visibility 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: all;
 }
 
 #loading-screen.hidden {
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
 }
 
 .loading-content {
-  width: 80%;
-  max-width: 400px;
+  width: 90%;
+  max-width: 440px;
+  padding: 40px 30px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6),
+              0 0 40px rgba(255, 75, 43, 0.08);
   text-align: center;
-  color: #fff;
+}
+
+.loading-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: rgba(255, 75, 43, 0.12);
+  border: 1px solid rgba(255, 75, 43, 0.25);
+  border-radius: 100px;
+  margin-bottom: 20px;
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  background: #ff4b2b;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #ff4b2b;
+  animation: pulseDot 1.5s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.5; }
+}
+
+.badge-text {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #ff8a75;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
 }
 
 .loading-text {
-  font-size: 1.2rem;
-  font-weight: 300;
-  margin-bottom: 20px;
-  letter-spacing: 1px;
-  opacity: 0.8;
+  font-size: 1.35rem;
+  font-weight: 400;
+  margin-bottom: 24px;
+  letter-spacing: -0.3px;
+  color: #ffffff;
 }
 
 .progress-container {
   width: 100%;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
   overflow: hidden;
-  margin-bottom: 15px;
+  margin-bottom: 16px;
   position: relative;
 }
 
@@ -77,15 +125,29 @@ body.is-loading {
   width: 0%;
   height: 100%;
   background: linear-gradient(90deg, #ff416c, #ff4b2b);
-  border-radius: 4px;
-  transition: width 0.1s ease-out;
+  border-radius: 10px;
+  box-shadow: 0 0 12px rgba(255, 75, 43, 0.8);
+  transition: width 0.15s ease-out;
+}
+
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.loading-subtext {
+  font-size: 0.85rem;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.5);
 }
 
 #progress-text {
   font-size: 1rem;
-  font-weight: 600;
-  color: #ff4b2b;
+  font-weight: 700;
+  color: #ff6b52;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
 }
 
 /* ──────────────────────────────────────────────
@@ -94,23 +156,24 @@ body.is-loading {
 #main-content {
   opacity: 0;
   visibility: hidden;
-  transition: opacity 1s ease 0.3s, visibility 1s ease 0.3s;
+  pointer-events: none;
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 body:not(.is-loading) #main-content {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
 }
 
 /* ──────────────────────────────────────────────
    Scroll Container
-   With 240 frames we have great density.
-   500vh gives a comfortable scroll feel.
    ────────────────────────────────────────────── */
 .scroll-container {
   position: relative;
   width: 100%;
-  height: 500vh; /* Deliberately using vh here so scroll distance is long */
+  height: 500vh;
 }
 
 /* ──────────────────────────────────────────────
@@ -121,7 +184,7 @@ body:not(.is-loading) #main-content {
   top: 0;
   left: 0;
   width: 100vw;
-  height: 100vh; /* Fallback */
+  height: 100vh;
   height: 100dvh;
   display: block;
   pointer-events: none;
@@ -131,22 +194,23 @@ body:not(.is-loading) #main-content {
    Responsive Media Queries
    ────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .loading-text {
-    font-size: 1.1rem;
-    margin-bottom: 15px;
+  .loading-content {
+    padding: 30px 20px;
   }
-  
-  .progress-text {
-    font-size: 0.9rem;
+  .loading-text {
+    font-size: 1.15rem;
+    margin-bottom: 20px;
+  }
+  #progress-text {
+    font-size: 0.95rem;
   }
 }
 
 @media (max-width: 414px) {
   .loading-text {
-    font-size: 1rem;
+    font-size: 1.05rem;
   }
-  
-  .progress-text {
-    font-size: 0.85rem;
+  .badge-text {
+    font-size: 0.72rem;
   }
 }

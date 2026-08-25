@@ -9,23 +9,30 @@
 </head>
 <body class="is-loading">
 
-  <!-- Loading Screen -->
-  <div id="loading-screen">
+  <!-- Full-Page Loading Screen -->
+  <div id="loading-screen" aria-live="polite" aria-busy="true">
     <div class="loading-content">
+      <div class="loading-badge">
+        <span class="pulse-dot"></span>
+        <span class="badge-text">Interactive 3D Experience</span>
+      </div>
       <h2 class="loading-text">Preparing your experience...</h2>
       <div class="progress-container">
         <div id="progress-bar"></div>
       </div>
-      <div id="progress-text">0%</div>
+      <div class="progress-info">
+        <span class="loading-subtext">Loading visual assets</span>
+        <span id="progress-text">0%</span>
+      </div>
     </div>
   </div>
 
-  <div id="main-content">
-    <!-- Tall scroll container — maps scroll distance to frame sequence -->
+  <!-- Main Website Content (Hidden until 100% loaded) -->
+  <main id="main-content">
     <div class="scroll-container">
       <canvas id="frame-canvas"></canvas>
     </div>
-  </div>
+  </main>
 
   <script src="script.js"></script>
 </body>
