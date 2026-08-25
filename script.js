@@ -49,8 +49,26 @@
    * (fills viewport without distortion, crops overflow).
    */
   function drawFrame(index) {
-    const img = images[index];
-    if (!img || !img.complete || img.naturalWidth === 0) return;
+    let img = images[index];
+    if (!img) {
+      img = new Image();
+      images[index] = img;
+      img.addEventListener("load", () => {
+        loadedCount++;
+        const percent = Math.min(100, Math.floor((loadedCount / FRAME_COUNT) * 100));
+        if (progressBar) progressBar.style.width = percent + "%";
+        if (progressText) progressText.textContent = percent + "%";
+        
+        if (index === lastDrawn) {
+          drawFrame(index);
+        }
+      });
+      img.addEventListener("error", () => { loadedCount++; });
+      img.src = framePath(index);
+      return;
+    }
+
+    if (!img.complete || img.naturalWidth === 0) return;
 
     const cw = window.innerWidth;
     const ch = window.innerHeight;
@@ -113,46 +131,85 @@
   /* ─── Preload all frames ──────────────────── */
 
   function preloadFrames() {
-    function handleLoad() {
-      loadedCount++;
-      
-      const percent = Math.floor((loadedCount / FRAME_COUNT) * 100);
-      if (progressBar) progressBar.style.width = percent + "%";
-      if (progressText) progressText.textContent = percent + "%";
+    let initialFramesLoaded = 0;
+    const CRITICAL_FRAMES = 5; // Unblock loader early
 
-      if (loadedCount === FRAME_COUNT) {
-        setTimeout(() => {
+    function checkCriticalLoad(index) {
+      if (index < CRITICAL_FRAMES) {
+        initialFramesLoaded++;
+        if (initialFramesLoaded === CRITICAL_FRAMES) {
           document.body.classList.remove("is-loading");
           if (loadingScreen) {
             loadingScreen.classList.add("hidden");
           }
-          
-          // Forcefully re-evaluate the frame to fix black screen on reload
           setTimeout(() => {
             lastDrawn = -1;
             updateFrame();
           }, 50);
-        }, 500);
+        }
       }
     }
 
-    for (let i = 0; i < FRAME_COUNT; i++) {
-      const img  = new Image();
-      images[i]  = img;
-
+    // 1. Immediately load critical initial frames
+    for (let i = 0; i < CRITICAL_FRAMES; i++) {
+      const img = new Image();
+      images[i] = img;
+      
       img.addEventListener("load", () => {
-        handleLoad();
-        // Force draw the very first frame once it's loaded to ensure the canvas isn't blank
+        loadedCount++;
+        const percent = Math.min(100, Math.floor((loadedCount / FRAME_COUNT) * 100));
+        if (progressBar) progressBar.style.width = percent + "%";
+        if (progressText) progressText.textContent = percent + "%";
+
+        checkCriticalLoad(i);
+        
         if (i === 0) {
           drawFrame(0);
           lastDrawn = 0;
         }
       });
       
-      img.addEventListener("error", handleLoad);
-
+      img.addEventListener("error", () => {
+        loadedCount++;
+        checkCriticalLoad(i);
+      });
+      
       img.src = framePath(i);
     }
+
+    // 2. Queue remaining frames in batches
+    let nextIndex = CRITICAL_FRAMES;
+    const BATCH_SIZE = 5;
+
+    function loadNextBatch() {
+      if (nextIndex >= FRAME_COUNT) return;
+      
+      const limit = Math.min(nextIndex + BATCH_SIZE, FRAME_COUNT);
+      for (let i = nextIndex; i < limit; i++) {
+        if (!images[i]) { // check if not already requested by fast scroll
+          const img = new Image();
+          images[i] = img;
+          img.addEventListener("load", () => {
+            loadedCount++;
+            const percent = Math.min(100, Math.floor((loadedCount / FRAME_COUNT) * 100));
+            if (progressBar) progressBar.style.width = percent + "%";
+            if (progressText) progressText.textContent = percent + "%";
+            
+            // if we are currently waiting for this frame, draw it
+            if (i === lastDrawn) {
+              drawFrame(i);
+            }
+          });
+          img.addEventListener("error", () => { loadedCount++; });
+          img.src = framePath(i);
+        }
+      }
+      nextIndex = limit;
+      setTimeout(loadNextBatch, 50);
+    }
+    
+    // Start background loading shortly after
+    setTimeout(loadNextBatch, 100);
   }
 
   /* ─── Bootstrap ───────────────────────────── */
